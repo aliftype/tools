@@ -96,6 +96,7 @@ class GlyphLine(NamedTuple):
         x: float,
         y: float,
         target_width: float | None = None,
+        line_spacing: float = 1,
     ) -> "GlyphLine":
         glyphs: list[GlyphRun] = []
         width: float = 0
@@ -117,7 +118,7 @@ class GlyphLine(NamedTuple):
                 width += glyphs_.width
 
         rect = rect.offset(0, y)
-        height: float = max(r.font.height for r in glyphs)
+        height: float = max(r.font.height for r in glyphs) * line_spacing
 
         return cls(glyphs, rect, x, y, width, height)
 
@@ -454,6 +455,7 @@ def make_lines(
     justify: bool,
     x: float,
     y: float,
+    line_spacing: float = 1,
 ) -> list[GlyphLine]:
     lines: list[GlyphLine] = []
     if justify:
@@ -472,6 +474,7 @@ def make_lines(
                 x,
                 y,
                 max_width,
+                line_spacing=line_spacing,
             )
             lines.append(line)
             y += line.height
@@ -481,6 +484,7 @@ def make_lines(
                 text_line,
                 x,
                 y,
+                line_spacing=line_spacing,
             )
             lines.append(line)
             y += line.height
@@ -538,6 +542,7 @@ def draw(
     dark_background: None | str,
     justify: bool,
     output_path: pathlib.Path,
+    line_spacing: float = 1,
 ):
     lines: list[GlyphLine] = []
     y = 0
@@ -569,7 +574,13 @@ def draw(
             for line in reversed(sample_text.split("\n"))
         ]
 
-        lines_, y = make_lines(text_lines=text_lines, justify=justify, x=x, y=y)
+        lines_, y = make_lines(
+            text_lines=text_lines,
+            justify=justify,
+            x=x,
+            y=y,
+            line_spacing=line_spacing,
+        )
 
         lines.extend(lines_)
 
@@ -654,6 +665,12 @@ def main(argv=None):
     parser.add_argument("--dark-foreground", help="foreground color (dark theme)")
     parser.add_argument("--dark-background", help="background color (dark theme)")
     parser.add_argument("--justify", help="justify text", action="store_true")
+    parser.add_argument(
+        "--line-spacing",
+        help="line spacing as a multiple of the font height",
+        type=float,
+        default=1,
+    )
 
     args = parser.parse_args(argv)
 
@@ -667,4 +684,5 @@ def main(argv=None):
         args.dark_background,
         args.justify,
         args.output,
+        args.line_spacing,
     )
